@@ -30,7 +30,15 @@ The original system was tuned on recent data, so its recent numbers are in-sampl
 - **2014–2022, US500 / US100 / DE40 / J225:** +0.07R per trade over 1,011 trades. 2 of 9 years were negative.
 - **Apr 2022 – Nov 2024:** a losing period (profit factor 0.95, every year negative).
 
-Summary: the edge is small and comes in lumps, and broker spreads and fees can wipe it out (crypto at 1% per side certainly does). Treat this repository as a research tool, not a money printer.
+Summary: the edge is small and comes in lumps, and trading costs can wipe it out. Treat this repository as a research tool, not a money printer.
+
+## Test it with your own broker
+
+Costs differ a lot between brokers and instruments, so the numbers above won't carry over. Run the backtest on your own broker's data:
+
+- Export 15-minute bid bars as `open`/`high`/`low`/`close`. Add the matching `ask_open`/`ask_high`/`ask_low` columns, and the engine will pay the spread on every entry and exit.
+- Commissions, financing and per-trade fees are not modelled. Subtract them from each trade's R in the `--trades` output.
+- Check the results on a demo account before you trust them with money.
 
 ## Use
 
