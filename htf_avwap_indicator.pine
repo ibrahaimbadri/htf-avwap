@@ -1,0 +1,92 @@
+//@version=5
+// Draws the same lines as htf_avwap/indicators.compute_htf_anchored_vwaps:
+//  - week = ISO week of (UTC time + 4h), so the Sunday-evening open belongs to the new week
+//  - previous week needs >= 20 bars; anchors = bar of its highest high / lowest low (first occurrence)
+//  - VWAP accumulates from the anchor bar through the rest of that week and all of the current week
+//  - source: close by default (hlc3 or high/low selectable), volume-weighted
+//  - EMA 50 on close
+// Use 15m charts. Volume differs between data feeds, so lines can differ slightly from the Python output.
+indicator("HTF AVWAP + EMA", shorttitle="HTF AVWAP", overlay=true)
+
+srcMode = input.string("close", "AVWAP source", options=["close", "hlc3", "high/low"])
+emaLen  = input.int(50, "EMA length", minval=1)
+minBars = input.int(20, "Min bars in previous week", minval=1)
+
+WEEK_MS = 7 * 86400000
+SHIFT   = 4 * 3600000
+MONDAY0 = 4 * 86400000          // 1970-01-05 00:00 UTC was a Monday
+wk      = math.floor((time + SHIFT - MONDAY0) / WEEK_MS)
+newWeek = wk != wk[1]
+
+pxH = srcMode == "close" ? close : srcMode == "hlc3" ? hlc3 : high
+pxL = srcMode == "close" ? close : srcMode == "hlc3" ? hlc3 : low
+
+var float[] pvH  = array.new_float()   // this week's bars: price x volume (upper / lower source) and volume
+var float[] pvL  = array.new_float()
+var float[] vols = array.new_float()
+var float wkHigh = na
+var float wkLow  = na
+var int   hiIdx  = 0
+var int   loIdx  = 0
+var float accPvH = na
+var float accVH  = na
+var float accPvL = na
+var float accVL  = na
+var bool  valid  = false
+
+if newWeek
+    n = array.size(vols)
+    valid := n >= minBars
+    if valid
+        float sPvH = 0.0
+        float sVH  = 0.0
+        float sPvL = 0.0
+        float sVL  = 0.0
+        for i = hiIdx to n - 1
+            sPvH += array.get(pvH, i)
+            sVH  += array.get(vols, i)
+        for i = loIdx to n - 1
+            sPvL += array.get(pvL, i)
+            sVL  += array.get(vols, i)
+        accPvH := sPvH
+        accVH  := sVH
+        accPvL := sPvL
+        accVL  := sVL
+    array.clear(pvH)
+    array.clear(pvL)
+    array.clear(vols)
+    wkHigh := na
+    wkLow  := na
+
+v = nz(volume)
+array.push(pvH, pxH * v)
+array.push(pvL, pxL * v)
+array.push(vols, v)
+idx = array.size(vols) - 1
+if na(wkHigh) or high > wkHigh
+    wkHigh := high
+    hiIdx  := idx
+if na(wkLow) or low < wkLow
+    wkLow := low
+    loIdx := idx
+
+if valid
+    accPvH += pxH * v
+    accVH  += v
+    accPvL += pxL * v
+    accVL  += v
+
+upper = valid and accVH > 0 ? accPvH / accVH : na
+lower = valid and accVL > 0 ? accPvL / accVL : na
+ema   = ta.ema(close, emaLen)
+
+plot(upper, "Upper AVWAP (prev-week high)", color=color.new(color.red, 0), linewidth=2, style=plot.style_linebr)
+plot(lower, "Lower AVWAP (prev-week low)",  color=color.new(color.green, 0), linewidth=2, style=plot.style_linebr)
+plot(ema,   "EMA 50", color=color.new(color.orange, 0), linewidth=2)
+
+bullX = ta.crossover(ema, upper)
+bearX = ta.crossunder(ema, lower)
+plotshape(bullX, "EMA crosses above upper AVWAP", shape.circle, location.belowbar, color.new(color.lime, 0), size=size.tiny)
+plotshape(bearX, "EMA crosses below lower AVWAP", shape.circle, location.abovebar, color.new(color.red, 0), size=size.tiny)
+alertcondition(bullX, "Bull cross", "EMA 50 crossed above the upper weekly AVWAP")
+alertcondition(bearX, "Bear cross", "EMA 50 crossed below the lower weekly AVWAP")
