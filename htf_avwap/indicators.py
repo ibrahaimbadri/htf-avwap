@@ -49,6 +49,31 @@ def calculate_stoch_rsi(df: pd.DataFrame, rsi_len: int = 14, stoch_len: int = 14
     
     return stoch_k, stoch_d, rsi
 
+def calculate_adx(df: pd.DataFrame, length: int = 14) -> pd.Series:
+    """Calculates Average Directional Index (ADX) with Wilder's smoothing."""
+    high = df['high']
+    low = df['low']
+    close = df['close']
+    
+    up = high.diff()
+    down = -low.diff()
+    
+    plus_dm = np.where((up > down) & (up > 0), up, 0.0)
+    minus_dm = np.where((down > up) & (down > 0), down, 0.0)
+    
+    tr1 = high - low
+    tr2 = (high - close.shift(1)).abs()
+    tr3 = (low - close.shift(1)).abs()
+    tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+    
+    atr = tr.ewm(alpha=1.0 / length, min_periods=length, adjust=False).mean()
+    plus_di = 100.0 * (pd.Series(plus_dm, index=df.index).ewm(alpha=1.0 / length, min_periods=length, adjust=False).mean() / atr.replace(0, np.nan))
+    minus_di = 100.0 * (pd.Series(minus_dm, index=df.index).ewm(alpha=1.0 / length, min_periods=length, adjust=False).mean() / atr.replace(0, np.nan))
+    
+    dx = 100.0 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
+    adx = dx.ewm(alpha=1.0 / length, min_periods=length, adjust=False).mean()
+    return adx.fillna(20.0)
+
 def compute_htf_anchored_vwaps(df: pd.DataFrame, src_mode: str = 'extreme') -> pd.DataFrame:
     """
     Computes High and Low Anchored VWAPs from previous week's extreme.

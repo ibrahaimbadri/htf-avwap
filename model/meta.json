@@ -1,0 +1,22 @@
+{
+  "features": [
+    "direction",
+    "stoch_k",
+    "stoch_d",
+    "vol_ratio",
+    "volatility_ratio",
+    "ema_slope",
+    "dist_vwap",
+    "hour",
+    "dayofweek",
+    "vol_z",
+    "adx14",
+    "mom_3",
+    "mom_8",
+    "candle_efficiency",
+    "vwap_channel_width"
+  ],
+  "threshold": 0.47,
+  "lgb_weight": 0.5,
+  "ny_open_threshold": 0.52
+}

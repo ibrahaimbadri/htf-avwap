@@ -24,7 +24,7 @@ Each week, two VWAPs are anchored to the previous week's high and low bars. When
 
 ## Results, honestly
 
-These are results for the full original system: FX, gold, indices, commodities and stocks on 15m bars, with per-asset parameters and an ML filter (neither included here). They are net of spread, with stops that gap filled at the bar's open.
+These are results for the full original system: FX, gold, indices, commodities and stocks on 15m bars, with the per-asset parameters in `configs.json` and the ML filter in `model/`. They are net of spread, with stops that gap filled at the bar's open.
 
 | Period | Trades | Win rate | Net R | R per trade | Max drawdown |
 |---|---|---|---|---|---|
@@ -34,9 +34,9 @@ These are results for the full original system: FX, gold, indices, commodities a
 
 The in-sample row flatters the system. On data it was not tuned on, the edge is about +0.05R per trade or less. In 2014–2022, 2015 and 2020 lost money and the other years were positive. Apr 2022 – Oct 2024 was roughly flat (2022 and 2023 negative, 2024 positive).
 
-### The defaults in this repo
+### The generic defaults
 
-The code here ships with one generic config and no ML filter, so it does **not** reproduce the table above. Run as-is on 35 assets of 15m data (Nov 2024 – Nov 2026, net of spread on the 28 assets whose data included ask prices), it lost −724R over 3,751 trades. The only clearly positive group was the US indices and J225: US100 +27R, J225 +26R, US500 +24R and US30 +11R, with 36–41% win rates. Stocks and the JPY crosses lost the most. On 2012–2022 USDJPY, AUDJPY and gold, the defaults made +0.03R per trade before any spread, which is about zero.
+Without `--asset` and `--ml`, the code uses one generic config and no ML filter, so it does **not** reproduce the table above. Run that way on 35 assets of 15m data (Nov 2024 – Nov 2026, net of spread on the 28 assets whose data included ask prices), it lost −724R over 3,751 trades. The only clearly positive group was the US indices and J225: US100 +27R, J225 +26R, US500 +24R and US30 +11R, with 36–41% win rates. Stocks and the JPY crosses lost the most. On 2012–2022 USDJPY, AUDJPY and gold, the defaults made +0.03R per trade before any spread, which is about zero.
 
 Summary: the edge is small and comes in lumps, and trading costs can wipe it out. Treat this repository as a research tool, not a money printer.
 
@@ -55,6 +55,9 @@ pip install -r requirements.txt
 python test_no_lookahead.py
 python backtest.py --demo
 python backtest.py your_data.csv --strategy B1 --atr-mult 1.5 --rr 2.0 --trades trades.csv
+python backtest.py gold.csv --asset GOLD          # tuned settings for one asset
+pip install lightgbm catboost
+python backtest.py gold.csv --asset GOLD --ml     # plus the ML filter
 ```
 
 `--demo` runs on a synthetic random walk with no edge in it. A result near zero there is the expected outcome.
@@ -63,12 +66,21 @@ The CSV needs these columns: `time` (UTC), `open`, `high`, `low`, `close`, `volu
 
 `htf_avwap_indicator.pine` draws the same AVWAP lines and EMA crosses in TradingView.
 
+## Tuned settings and the ML filter
+
+`configs.json` holds the original system's settings for 33 assets: stop, target, trigger levels and filters. `active_in_original` marks the 17 it was trading. All of them were tuned on Nov 2024 – Oct 2026, so results on that period are in-sample.
+
+`model/` holds the ML filter: a LightGBM + CatBoost ensemble that scores each signal from 15 bar features, saved in each library's own format (no pickles). With `--ml`, assets marked `ml_filter_in_original` keep only signals scoring at or above their threshold (0.47 by default). For every asset, signals in the New York open window need a score of at least 0.52 instead of being skipped. The model was trained on the same 2024–26 period and showed no ranking power outside it. Use it to reproduce the in-sample results, not as evidence of an edge.
+
 ## Layout
 
 ```
 htf_avwap/indicators.py   weekly anchored VWAPs, EMA, ATR, Stoch RSI
 htf_avwap/signals.py      bar-by-bar entry rules
 htf_avwap/engine.py       trade simulator and R metrics
+htf_avwap/ml.py           optional ML filter (features and scoring)
+configs.json              per-asset tuned settings
+model/                    LightGBM and CatBoost model files
 backtest.py               command-line runner
 test_no_lookahead.py      lookahead and fill checks
 ```

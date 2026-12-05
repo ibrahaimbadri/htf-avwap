@@ -10,7 +10,7 @@ Setup:
           B2: crosses up through 25 in a long, down through 75 in a short)
   filters max bars since the cross, strict close invalidation, optional volume z-score and
           minimum AVWAP channel width, Monday 10:00-17:00 UTC with a 2-ATR channel,
-          and the 09:00-10:30 New York open skipped.
+          and the 09:00-10:30 New York open skipped (or, with the optional ML model, scored).
 """
 import numpy as np
 import pandas as pd
@@ -31,6 +31,7 @@ DEFAULT_CFG = {
     'vol_z_lookback': 20,
     'min_avwap_gap_atr': 0.0,
     'skip_ny_open': True,
+    'ml_filter_in_original': False,
     'rth_only': False,
     'atr_mult': 1.5,
     'rr_ratio': 2.0,
@@ -49,10 +50,16 @@ def add_indicators(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     return df
 
 
-def generate_signals(df: pd.DataFrame, cfg: dict = None):
-    """Returns (df_with_indicators, long_signals, short_signals) as boolean arrays."""
+def generate_signals(df: pd.DataFrame, cfg: dict = None, model=None):
+    """Returns (df_with_indicators, long_signals, short_signals) as boolean arrays.
+
+    model: an htf_avwap.ml.SignalModel, or None. With it, assets whose config has ml_filter_in_original
+    keep only signals scoring >= ml_prob_threshold, and the New York open window is traded at >= 0.52.
+    """
     cfg = {**DEFAULT_CFG, **(cfg or {})}
     df = add_indicators(df, cfg)
+    if model is not None:
+        model.prepare(df, int(cfg['vol_z_lookback']))
     n = len(df)
     ema, up, lo = df['ema50'].values, df['upper_avwap'].values, df['lower_avwap'].values
     close, atr, k, vz = df['close'].values, df['atr14'].values, df['stoch_k'].values, df['vol_z'].values
@@ -82,8 +89,9 @@ def generate_signals(df: pd.DataFrame, cfg: dict = None):
         if t.dayofweek == 0 and (t.hour < 10 or t.hour >= 17 or g < max(min_gap, 2.0)):
             continue
         ny_t = ny_minutes(t)
-        if cfg['skip_ny_open'] and NY_OPEN_WINDOW[0] <= ny_t < NY_OPEN_WINDOW[1]:
-            continue  # ponytail: the original system traded this window only with an ML score >= 0.52; no model ships here
+        in_ny_open = NY_OPEN_WINDOW[0] <= ny_t < NY_OPEN_WINDOW[1]
+        if in_ny_open and model is None and cfg['skip_ny_open']:
+            continue  # without the model this window is skipped; with it, it needs a score >= 0.52
         if cfg['rth_only'] and not (NY_RTH[0] <= ny_t < NY_RTH[1]):
             continue
 
@@ -118,6 +126,10 @@ def generate_signals(df: pd.DataFrame, cfg: dict = None):
             if trigger(j, is_long):
                 ok = False
                 break
+        if ok and model is not None and (in_ny_open or cfg['ml_filter_in_original']):
+            p = model.score(i, is_long, float(cfg.get('lgb_weight', 0.5)))
+            need = model.ny_open_threshold if in_ny_open else float(cfg.get('ml_prob_threshold', model.threshold))
+            ok = p >= need
         if ok:
             (longs if is_long else shorts)[i] = True
     return df, longs, shorts
