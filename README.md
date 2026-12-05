@@ -36,7 +36,7 @@ The in-sample row flatters the system. On data it was not tuned on, the edge is 
 
 ### The defaults in this repo
 
-The code here ships with one generic config and no ML filter, so it does **not** reproduce the table above. Run as-is on 35 assets of 15m data (Nov 2024 – Nov 2026, net of spread), it lost −724R over 3,751 trades. The only clearly positive group was the US indices and J225: US100 +27R, J225 +26R, US500 +24R and US30 +11R, with 36–41% win rates. Stocks and the JPY crosses lost the most. On 2012–2022 USDJPY, AUDJPY and gold, the defaults made +0.03R per trade before any spread, which is about zero.
+The code here ships with one generic config and no ML filter, so it does **not** reproduce the table above. Run as-is on 35 assets of 15m data (Nov 2024 – Nov 2026, net of spread on the 28 assets whose data included ask prices), it lost −724R over 3,751 trades. The only clearly positive group was the US indices and J225: US100 +27R, J225 +26R, US500 +24R and US30 +11R, with 36–41% win rates. Stocks and the JPY crosses lost the most. On 2012–2022 USDJPY, AUDJPY and gold, the defaults made +0.03R per trade before any spread, which is about zero.
 
 Summary: the edge is small and comes in lumps, and trading costs can wipe it out. Treat this repository as a research tool, not a money printer.
 
