@@ -24,11 +24,15 @@ Each week, two VWAPs are anchored to the previous week's high and low bars. When
 
 ## Results, honestly
 
-The original system was tuned on recent data, so its recent numbers are in-sample and are not quoted here. On data it had never seen, the full version (with per-asset parameters and an ML filter, neither included here) gave:
+These are results for the full original system: FX, gold, indices, commodities and stocks on 15m bars, with per-asset parameters and an ML filter (neither included here). They are net of spread, with stops that gap filled at the bar's open.
 
-- **2014–2022, USDJPY / gold / AUDJPY, 15m:** +0.16R per trade over 485 trades (t ≈ 1.8). Only 4 of 9 years were positive.
-- **2014–2022, US500 / US100 / DE40 / J225:** +0.07R per trade over 1,011 trades. 2 of 9 years were negative.
-- **Apr 2022 – Nov 2024:** a losing period (profit factor 0.95, every year negative).
+| Period | Trades | Win rate | Net R | R per trade | Max drawdown |
+|---|---|---|---|---|---|
+| Nov 2024 – Oct 2026, **in-sample** (all tuning done here) | 984 | 37.0% | +275.0 | +0.279 | 40.2R |
+| 2014 – 2022, 14 assets, never tuned on | 2,744 | 32.2% | +149.5 | +0.054 | 88.0R |
+| Apr 2022 – Oct 2024, 4 assets, never tuned on | 238 | 29.0% | +2.2 | +0.009 | 36.1R |
+
+The in-sample row flatters the system. On data it was not tuned on, the edge is about +0.05R per trade or less. In 2014–2022, 2015 and 2020 lost money and the other years were positive. Apr 2022 – Oct 2024 was roughly flat (2022 and 2023 negative, 2024 positive).
 
 Summary: the edge is small and comes in lumps, and trading costs can wipe it out. Treat this repository as a research tool, not a money printer.
 
