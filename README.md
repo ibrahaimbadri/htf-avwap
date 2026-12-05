@@ -34,6 +34,57 @@ These are results for the full original system: FX, gold, indices, commodities a
 
 The in-sample row flatters the system. On data it was not tuned on, the edge is about +0.05R per trade or less. In 2014–2022, 2015 and 2020 lost money and the other years were positive. Apr 2022 – Oct 2024 was roughly flat (2022 and 2023 negative, 2024 positive).
 
+### This repo with tuned settings and ML, before and after spread
+
+Running `--asset <name> --ml` on every asset over Nov 2024 – Nov 2026 (15m, crypto 1h) gives the results below. **This is the period the settings and model were tuned on, so it is in-sample.** The results are shown before and after spread, so you can judge them against your own broker's costs:
+
+- **Before spread:** fills at a single price, so no spread is paid.
+- **After spread:** longs buy at the ask and shorts sell at the bid, using Capital.com's spread from the data files.
+
+Spread doesn't shrink a winning or losing trade: a trade still makes exactly +RR or loses exactly −1R. Instead, it moves where the stop and target are hit, so some trades flip from win to loss. Where the spread is small next to the stop (indices, gold), the two columns can be identical.
+
+| Assets | Trades | Before spread | After spread | Win rate before / after |
+|---|---|---|---|---|
+| The 17 the original system traded | 912 | **+301.2R** (+0.33R per trade) | **+114.8R** (+0.13R per trade) | 33.8% / 28.5% |
+| All 33 in `configs.json` | 1,762 | +455.0R (+0.26R per trade) | −32.4R (−0.02R per trade) | 33.9% / 26.5% |
+
+By year, the 17 traded assets:
+
+| Year | Before spread | After spread |
+|---|---|---|
+| 2024 (Nov–Dec) | −5.2R | −21.0R |
+| 2025 | +120.8R | +35.5R |
+| 2026 (to Nov) | +185.8R | +100.2R |
+
+By asset, the 17 traded assets:
+
+| Asset | ML filter | Trades | Before spread | After spread | Per trade before / after |
+|---|---|---|---|---|---|
+| KWEB | no | 72 | +48.0R | −36.0R | +0.67 / −0.50 |
+| AMZN | yes | 35 | +32.5R | +19.0R | +0.93 / +0.54 |
+| OIL_BRENT* | no | 68 | +32.0R | +32.0R | +0.47 / +0.47 |
+| J225 | yes | 54 | +31.5R | +31.5R | +0.58 / +0.58 |
+| SILVER | yes | 57 | +24.0R | +10.5R | +0.42 / +0.18 |
+| US100 | yes | 51 | +23.8R | +20.5R | +0.47 / +0.40 |
+| DE40 | yes | 58 | +23.0R | +23.0R | +0.40 / +0.40 |
+| SMH | no | 73 | +23.0R | −4.0R | +0.32 / −0.06 |
+| US500 | yes | 48 | +18.5R | +18.5R | +0.39 / +0.39 |
+| NVDA | yes | 45 | +13.5R | −13.5R | +0.30 / −0.30 |
+| GOLD | yes | 14 | +8.5R | +8.5R | +0.61 / +0.61 |
+| EURJPY | no | 72 | +8.0R | +4.0R | +0.11 / +0.06 |
+| AUDJPY | yes | 66 | +6.0R | +1.5R | +0.09 / +0.02 |
+| TSLA | yes | 47 | +5.0R | +5.0R | +0.11 / +0.11 |
+| US30 | yes | 59 | +4.8R | +4.8R | +0.08 / +0.08 |
+| GBPJPY | no | 67 | +1.2R | −8.5R | +0.02 / −0.13 |
+| USDJPY | yes | 26 | −2.0R | −2.0R | −0.08 / −0.08 |
+
+\* No spread in the data for this asset, so its after-spread figure includes no cost. Leaving it out, the other 16 make +269.2R before spread and +82.8R after.
+
+These figures differ from the first table above for three reasons:
+- **Spread basis:** they use Capital.com's spreads. The original system traded at a different broker with different spreads.
+- **No admission rules:** the original's margin-pool admission rules aren't applied here.
+- **Fixed targets:** the original sometimes moved the target to a nearby support or resistance level, and this engine always uses the fixed RR target.
+
 ### The generic defaults
 
 Without `--asset` and `--ml`, the code uses one generic config and no ML filter, so it does **not** reproduce the table above. Run that way on 35 assets of 15m data (Nov 2024 – Nov 2026, net of spread on the 28 assets whose data included ask prices), it lost −724R over 3,751 trades. The only clearly positive group was the US indices and J225: US100 +27R, J225 +26R, US500 +24R and US30 +11R, with 36–41% win rates. Stocks and the JPY crosses lost the most. On 2012–2022 USDJPY, AUDJPY and gold, the defaults made +0.03R per trade before any spread, which is about zero.
