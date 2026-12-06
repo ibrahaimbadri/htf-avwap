@@ -1,4 +1,5 @@
-"""Two checks: signals never change when future bars are added, and a same-bar SL+TP hit counts as a loss.
+"""Checks: signals never change when future bars are added, a same-bar SL+TP hit counts as a loss,
+and a bar that opens through the stop exits at its open.
 
     python test_no_lookahead.py
 """
@@ -27,7 +28,17 @@ def test_same_bar_sl_and_tp_is_a_loss():
     assert trades[0].exit_reason == 'SL' and trades[0].r_return == -1.0
 
 
+def test_gap_through_stop_fills_at_open():
+    # long at 100, ATR 1 -> stop 98.5; the next bar opens at 95, so the loss is (95 - 100) / 1.5 = -3.33R, not -1R
+    df = pd.DataFrame({'time': pd.date_range('2024-01-01', periods=4, freq='15min'),
+                       'open': [100., 100., 95., 95.], 'high': [100., 100., 95., 95.], 'low': [100., 100., 94., 95.],
+                       'close': [100., 100., 95., 95.], 'atr14': [1.] * 4})
+    t = simulate_trades(df, np.array([True, False, False, False]), np.zeros(4, bool))[0]
+    assert t.exit_reason == 'SL_GAP' and abs(t.r_return - (-5 / 1.5)) < 1e-9, (t.exit_reason, t.r_return)
+
+
 if __name__ == '__main__':
     test_signals_ignore_future_bars()
     test_same_bar_sl_and_tp_is_a_loss()
+    test_gap_through_stop_fills_at_open()
     print('ok')

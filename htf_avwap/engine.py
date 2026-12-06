@@ -34,7 +34,8 @@ def simulate_trades(
     - Signal at bar t close -> Entry executed at bar t+1 Open (using ask for long, bid for short if available).
     - SL placed at entry_price +/- (atr_mult * atr[t]).
     - TP placed at entry_price +/- (risk_dist * rr_ratio).
-    - Checks high/low of subsequent bars. If both hit in same bar, counts as SL (conservative).
+    - A bar that opens beyond the SL or TP exits at its open (gap fill), so a gap can cost more than 1R.
+    - Otherwise checks high/low of subsequent bars. If both hit in same bar, counts as SL (conservative).
     """
     n = len(df)
     times = df['time'].values
@@ -91,8 +92,24 @@ def simulate_trades(
                 active_trade = None
                 continue
 
+            # Gap fill: a bar that opens beyond the stop or target exits at that open, not at the level
+            # (an overnight gap through a stop costs more than 1R; one through the target pays more than RR)
+            t = active_trade
+            is_long = t.direction == 'LONG'
+            o = bid_opens[i] if is_long else ask_opens[i]
+            gap_sl = o <= t.sl_price if is_long else o >= t.sl_price
+            gap_tp = o >= t.tp_price if is_long else o <= t.tp_price
+            if gap_sl or gap_tp:
+                t.exit_idx, t.exit_time, t.exit_price = i, str(times[i]), o
+                t.exit_reason = 'SL_GAP' if gap_sl else 'TP_GAP'
+                t.r_return = ((o - t.entry_price) if is_long else (t.entry_price - o)) / t.risk_dist
+                trades.append(t)
+                active_trade = None
+
             # Intrabar TP / SL check
-            if active_trade.direction == 'LONG':
+            if active_trade is None:
+                pass
+            elif active_trade.direction == 'LONG':
                 bar_low = bid_lows[i]
                 bar_high = bid_highs[i]
                 
