@@ -127,6 +127,35 @@ By year, the 17 at eToro spreads: Nov–Dec 2024 −17R, 2025 +117R, 2026 +161R.
 
 Compare the two periods: on the tuned period the 17 assets make +0.29R per trade at eToro spreads; on the 2014–22 data they never saw, +0.05R. Most of the in-sample edge is fitting.
 
+### Does the ML filter help?
+
+Turning on `--ml` changes two things: it drops low-scoring signals, and it trades New York open signals that plain B1 skips. The two tests below separate those effects on 2014–22, which the model never saw. Exits and eToro spreads are the same in every run.
+
+**B1 without the filter**, all 12 assets, support/resistance targets, eToro spreads:
+
+| | With ML | B1 alone |
+|---|---|---|
+| All 12 | +117.6R, DD 93R, 2,578 trades | +112.9R, DD 135R, 5,042 trades |
+| R per trade | +0.046 | +0.022 |
+| Win rate | 31.1% | 30.1% |
+| FX + gold | +87.0R, DD 24R | +44.9R, DD 36R |
+| Indices | +70.2R, DD 35R | +72.7R, DD 68R |
+| Stocks | −39.7R, DD 98R | −4.8R, DD 80R |
+
+B1 alone keeps about 96% of the net R. The filter halves the trades and cuts drawdown by about 40R; it helps FX and gold, does nothing for indices (their data has no volume) and hurts stocks.
+
+**The model's picks against random picks** (`ml_vs_random.py`). Every B1 candidate is listed with neither gate and simulated on its own; a skipped candidate counts as 0R. The random runs keep the same number of signals as the model in each session bucket (New York open and four 6-hour UTC bands), 10,000 times.
+
+| R per original candidate | Gold (367 candidates) | USDJPY (501 candidates) |
+|---|---|---|
+| Take every candidate | −0.047 | +0.056 |
+| Plain B1 (New York open skipped) | +0.009 | +0.058 |
+| ML picks | +0.073 (84 kept) | +0.065 (174 kept) |
+| Random, same count per bucket (median) | +0.003 | +0.020 |
+| ML beats this share of random runs | 96.9% | 90.1% |
+
+The model picks a little better than chance on both, which is borderline on two symbols. None of it comes from the New York open: the signals it admits there lost on both (4 on gold, 5 on USDJPY). Its scores rank trades only loosely; on USDJPY the lowest-scoring fifth did better than the middle three.
+
 ### Generic defaults (no `--asset`, no `--ml`)
 
 One config for every asset, with no tuning and no ML. On 35 assets over Nov 2024 – Nov 2026 it lost about −928R over 3,751 trades after spread. Only the US indices and J225 were clearly positive: US100 +27R, J225 +27R, US500 +25R and US30 +11R. Stocks and the JPY crosses lost the most. On 2012–2022 USDJPY, AUDJPY and gold it made +0.03R per trade before spread, which is about zero. Treat the defaults as a starting point to test, not a strategy.
@@ -168,7 +197,7 @@ The CSV needs these columns: `time` (UTC), `open`, `high`, `low`, `close`, `volu
 
 `configs.json` holds the original system's settings for 33 assets: stop, target, trigger levels and filters. `active_in_original` marks the 17 it was trading. All of them were tuned on Nov 2024 – Oct 2026, so results on that period are in-sample.
 
-`model/` holds the ML filter: a LightGBM + CatBoost ensemble that scores each signal from 15 bar features, saved in each library's own format (no pickles). With `--ml`, assets marked `ml_filter_in_original` keep only signals scoring at or above their threshold (0.47 by default). For every asset, signals in the New York open window need a score of at least 0.52 instead of being skipped. The model was trained on the same 2024–26 period and showed no ranking power outside it. Use it to reproduce the in-sample results, not as evidence of an edge.
+`model/` holds the ML filter: a LightGBM + CatBoost ensemble that scores each signal from 15 bar features, saved in each library's own format (no pickles). With `--ml`, assets marked `ml_filter_in_original` keep only signals scoring at or above their threshold (0.47 by default). For every asset, signals in the New York open window need a score of at least 0.52 instead of being skipped. The model was trained on the same 2024–26 period. Outside it, its edge over random picks is small (see "Does the ML filter help?"). Check it on your own data with `python ml_vs_random.py your_data.csv --asset GOLD --spread 0.00005`.
 
 ## Layout
 
@@ -181,6 +210,7 @@ htf_avwap/levels.py       optional support/resistance targets
 configs.json              per-asset tuned settings
 model/                    LightGBM and CatBoost model files
 backtest.py               command-line runner
+ml_vs_random.py           ML filter's picks against random picks of the same size
 test_no_lookahead.py      lookahead and fill checks
 ```
 
