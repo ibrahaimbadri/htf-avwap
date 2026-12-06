@@ -197,6 +197,20 @@ One config for every asset, with no tuning and no ML. On 35 assets over Nov 2024
 - **Other costs:** commissions, overnight financing and slippage beyond the spread.
 - **Data quality:** the 2014–22 index data has no volume, so its VWAPs are equal-weighted.
 
+### What was tried before this config
+
+The count of variants tested is the bar any new gate has to clear. It wasn't logged as it went, so this is rebuilt from the original research scripts and logs, and it's a lower bound.
+
+- **Parameter search: about 1,000 configurations per asset.** That's the sum of the trial budgets of the Optuna and grid searches over stop, target, trigger level, max wait, EMA length, AVWAP source, channel width, volume z-score window and threshold, Monday and New York open blocks, and ML threshold and weights. Reruns weren't counted.
+- **Portfolio-level searches:** 1,200 trials over position allocation and 400 over a news filter.
+- **Timeframes and anchors:** 5-minute to daily bars, and daily vs weekly AVWAP anchors. 15-minute bars with weekly anchors were kept.
+- **ML filters:** LightGBM alone; LightGBM + CatBoost (kept); a retrained 32-asset ensemble; a meta-classifier; Google's TimesFM 2.5 forecasting model as an extra filter. TimesFM cut trades from 224 to 66–75 and net R from 232R to 69–77R on 2024–26, so it was dropped.
+- **Exits and trade management:** support/resistance targets (kept); breakeven moves, partial take-profit, ladder trailing stops, multi-wave re-entries, RR capped at 2.5, stocks flat overnight, everything flat at the weekend. None of these was adopted. The original live system did add a news blackout (no entries from 30 minutes before to 10 minutes after high-impact releases) and closed stock positions before earnings; neither is in this repo's backtest.
+- **Asset and signal rules:** no shorts on indices or stocks, skipping signals whose spread costs over 0.10R, an ML floor of 0.52, a cap on open positions, and adding new assets on one shared config (seven new markets, EURUSD). All failed on data they weren't tuned on.
+- **Other strategies, tested separately with locked rules on a held-out period:** a MACD fade of strong 1-hour candles, fair-value-gap retests and the "Silver Bullet" window, and a published gold ML model. None had an edge after spread.
+
+The rejected ideas are listed so you don't have to repeat them. Many of them failed on only one sample, so a different version might still work. If you test a new gate, count how many versions you tried. A gain that only shows up after many attempts is likely just fitting.
+
 ## Test it with your own broker
 
 Costs differ a lot between brokers and instruments, so the numbers above won't carry over. Run the backtest on your own broker's data:
