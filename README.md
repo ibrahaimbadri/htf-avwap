@@ -195,7 +195,7 @@ One config for every asset, with no tuning and no ML. On 35 assets over Nov 2024
 
 - **Admission rules:** the original system had margin-pool rules that decided which signals it could take. They aren't applied here.
 - **Other costs:** commissions, overnight financing and slippage beyond the spread.
-- **Data quality:** the 2014–22 index data has no volume, so its VWAPs are equal-weighted.
+- **Data quality:** the 2014–22 index data has no volume (every bar is 1), so its VWAPs are equal-weighted, and the ML filter's two volume inputs are flat. FX, gold and stocks have real volume. To size the effect, the five indices were rerun on 2024–26 with volume set to 1: the lines moved by about 0.5 ATR and about a third of the signals changed, but the group result barely moved (+85.7R vs +84.9R, drawdown 22.5R vs 22.1R). Single indices swung a lot (US500 +18R → +4R, DE40 +12R → +25R). So the 2014–22 index total is a fair stand-in for the real strategy, but single-index figures for that period are rough.
 
 ### What was tried before this config
 
