@@ -9,11 +9,23 @@ Each week, two VWAPs are anchored to the previous week's high and low bars. When
 | Piece | Rule |
 | --- | --- |
 | Trend | EMA 50 above the upper weekly AVWAP (long) or below the lower one (short) |
-| Trigger | Stoch RSI %K crosses back below 80 in a long, above 20 in a short (`B1`); `B2` is the oversold-bounce variant |
-| One shot per move | Only the first trigger after the EMA cross can trade, and only within 50 bars of it |
+| Trigger | `B1` (momentum): Stoch RSI %K crosses back below 80 in a long, above 20 in a short (75–85 and 15–25 per asset). `B2` (dip-buyer): %K crosses up through 20–25 in a long, down through 75–80 in a short. Levels are set per asset |
+| One shot per move | Only the first trigger after the EMA cross can trade, and only within 25–50 bars of it |
 | Invalidation | Setup cancelled if any bar in the move closes back through the VWAP |
-| Time filters | Monday only 10:00–17:00 UTC with a channel of at least 2 ATR; New York open (09:00–10:30) skipped |
-| Exit | Stop 1.5 × ATR(14), target 2R by default |
+| Volume gate (Z gate) | Optional: the trigger bar's volume z-score must reach a minimum (0.0 or 0.5). Used on the `B2` assets |
+| Channel gate | Optional: the gap between the two VWAPs must be at least 0.5–2 ATR |
+| Time filters | Monday only 10:00–17:00 UTC with a channel of at least 2 ATR; New York open (09:00–10:30) skipped, or scored by the ML filter |
+| ML filter | Optional: a LightGBM + CatBoost model scores each signal, and low scores are skipped |
+| Exit | Stop 1.5–3 × ATR(14), target 1.5–3.5R, set per asset (1.5 ATR and 2R by default) |
+
+The original system ran four variants. `configs.json` records which one each asset used:
+
+| Variant | What it is | Assets traded |
+|---|---|---|
+| **B1 + ML** | momentum trigger, ML filter on | US100, US500, US30, DE40, J225, gold, silver, USDJPY, AUDJPY, AMZN, NVDA, TSLA |
+| **B1** | momentum trigger, no ML | Brent, KWEB |
+| **B2** | dip-buyer trigger with the volume gate, no ML | EURJPY, GBPJPY, SMH |
+| **B2 + ML** | dip-buyer trigger with ML | none (only one inactive asset used it) |
 
 ## Backtest honesty
 
@@ -29,24 +41,57 @@ All results below are from this repo's code. They're shown **before spread** (fi
 
 ### Out of sample: 2014 – 2022, tuned settings + ML (`--asset <name> --ml`)
 
-The settings and model were tuned on 2024–26, so 2014–2022 is data they never saw. The run covers the 12 assets the original system traded that have 2014–22 data, on 15m bars. Spread here is a fixed percentage of price per asset, taken from a typical retail CFD spread table.
+The settings and model were tuned on 2024–26, so 2014–2022 is data they never saw. The run covers the 12 assets the original system traded that have 2014–22 data, on 15m bars. Each trade is shown three ways, with the same signals each time:
 
-| Assets | Trades | Before spread | After spread | Win rate |
+- **No spread:** fills at a single price.
+- **Capital.com spread:** each asset's median quoted spread in Capital.com's own 2024–26 15m data, as a percentage of price. For stocks this median includes overnight quotes, which are much wider than in the cash session, so it is a pessimistic case for stocks.
+- **eToro spread:** a snapshot of eToro's quoted spreads for each asset, taken in Nov 2026.
+
+Net R, with max drawdown in brackets (trades in the order they closed, all assets combined):
+
+| Assets | Trades | No spread | Capital.com spread | eToro spread |
 |---|---|---|---|---|
-| **All 12** | 2,578 | **+210.1R** (+0.082 per trade) | **+136.9R** (+0.053 per trade) | 27.8% |
-| FX + gold (USDJPY, AUDJPY, gold) | 496 | +75.1R | +75.0R | 26.8% |
-| Indices (US100, US500, J225, DE40 to mid-2020) | 961 | +86.3R | +64.0R | 28.2% |
-| Stocks (AMZN, TSLA, NVDA, SMH, KWEB) | 1,120 | +48.6R | −2.1R | 27.9% |
+| **All 12** | 2,578 | **+210.1R** (DD 91.5R) | **−288.5R** (DD 295.1R) | **+136.9R** (DD 105.5R) |
+| FX + gold (USDJPY, AUDJPY, gold) | 496 | +75.1R (DD 29.0R) | +65.9R (DD 29.0R) | +75.0R (DD 29.0R) |
+| Indices (US100, US500, J225, DE40 to mid-2020) | 961 | +86.3R (DD 36.3R) | +44.6R (DD 40.5R) | +64.0R (DD 40.6R) |
+| Stocks (AMZN, TSLA, NVDA, SMH, KWEB) | 1,120 | +48.7R (DD 84.2R) | −399.0R (DD 399.0R) | −2.2R (DD 104.5R) |
 
-By year, all 12 after spread: 2014 +36, **2015 −69**, 2016 +10, 2017 +56, 2018 +35, 2019 +53, **2020 −44**, 2021 +29, 2022 +31. That's 7 of 9 years positive.
+For all 12 assets, the worst drawdown with no spread or with eToro spread ran from January 2015 to June 2016. The win rate is 24–28%, and the longest losing streak is 20–25 trades.
 
-By asset, after spread: US100 +51, USDJPY +33, AUDJPY +22, gold +20, AMZN +19, DE40 +13, J225 +11, KWEB +9, NVDA −1, SMH −9, US500 −11, TSLA −20.
+By year, all 12 assets:
 
-**What this says:** about +0.05R per trade after costs, with two bad years in nine. The FX, gold and index results hold up. The stocks earn nothing after spread and gaps. This is a small edge, not a money printer.
+| | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 |
+|---|---|---|---|---|---|---|---|---|---|
+| No spread | +45 | **−52** | +18 | +67 | +41 | +55 | **−44** | +40 | +42 |
+| Capital.com spread | −37 | −84 | −38 | −16 | −26 | +12 | −67 | −13 | −19 |
+| eToro spread | +33 | **−65** | +11 | +56 | +34 | +53 | **−46** | +31 | +31 |
+
+By asset:
+
+| Asset | Trades | No spread | Capital.com spread | eToro spread |
+|---|---|---|---|---|
+| US100 | 273 | +54.4R | +51.2R | +51.2R |
+| USDJPY | 174 | +33.3R | +33.3R | +33.3R |
+| J225 | 271 | +30.5R | +2.1R | +11.2R |
+| AUDJPY | 238 | +22.3R | +13.1R | +22.2R |
+| Gold | 84 | +19.5R | +19.5R | +19.5R |
+| DE40 | 140 | +12.5R | +12.6R | +12.6R |
+| US500 | 277 | −11.1R | −21.2R | −11.0R |
+| KWEB | 329 | +35.2R | **−297.2R** | +8.5R |
+| AMZN | 196 | +19.2R | −20.6R | +18.9R |
+| SMH | 197 | +9.9R | −33.5R | −9.0R |
+| NVDA | 186 | +3.9R | −22.8R | −0.6R |
+| TSLA | 212 | −19.6R | −25.0R | −19.9R |
+
+**What this says:**
+- **FX, gold and indices survive any of these spreads.** Together they make +161R with no spread, +110R at Capital.com's spreads and +139R at eToro's.
+- **Stocks depend entirely on your broker.** At Capital.com's median spreads they lose 399R, almost all of it on KWEB, whose Capital.com spread is 0.39% of price against 0.04% at eToro. At eToro's spreads the stocks are flat.
+- **The edge is small.** On FX, gold and indices it's about +0.08–0.11R per trade, depending on spread. Across all 12 assets at eToro's spreads it's +0.05R per trade, with two losing years in nine and a drawdown of about 100R.
+- **For the original live setup,** the system's own research found +149.5R with an 88R max drawdown over 2014–22. That run used eToro spreads, 14 assets and its margin-pool admission rules.
 
 ### In sample: Nov 2024 – Nov 2026, tuned settings + ML
 
-**The settings and model were tuned on this period, so these numbers flatter the system.** The data covers 15m bars (crypto on 1h), with spread from the data vendor's quotes.
+**The settings and model were tuned on this period, so these numbers flatter the system.** The data covers 15m bars (crypto on 1h), with spread from Capital.com's own quotes in the data.
 
 | Assets | Trades | Before spread | After spread | Win rate before / after |
 |---|---|---|---|---|
