@@ -187,6 +187,18 @@ The tuned 2014–22 run at eToro spreads, with the best (or worst) days removed.
 
 Ten days, 0.7% of the total, carry the whole 12-asset result. Part of that is the shape of the strategy (a 31% win rate with 2–3.5R targets makes profit lumpy, and bad days cluster too), but it also means a small change in the market can erase the edge. FX and gold hold up best.
 
+### Does the Stoch RSI trigger add anything?
+
+Each trend wave runs from the 50 EMA crossing a weekly AVWAP until it breaks back or the maximum wait runs out. Three ways of entering the same waves on 2014–22, all using only what was known at that bar: the Stoch RSI trigger, entering at the cross, and entering after a random delay drawn from the trigger's own delays (2,000 runs). 12 assets, tuned stops and targets, ML off, support/resistance targets, eToro spreads, each entry simulated on its own.
+
+| Entry | Trades | Net R | R per trade |
+|---|---|---|---|
+| Stoch RSI trigger | 5,084 | +116R | +0.023 |
+| At the cross | 8,957 | +179R | +0.020 |
+| Random delay (median) | ~5,540 | +157R | +0.028 |
+
+The trigger beats only 38% of the random-delay runs. By group: about even on FX and gold (51%), slightly better on indices (70%, but entering at the cross made +184R there against the trigger's +64R), and worse on stocks (18%). Waves that go on to trigger pay well if entered at the cross (+0.21R per trade), but at the cross you can't tell them apart from waves that break early, which lose (−0.23R). On this data the edge comes from the trend filter (EMA beyond last week's range), not the pullback timing. Stops and targets were tuned around the trigger entries, which if anything favours it.
+
 ### Generic defaults (no `--asset`, no `--ml`)
 
 One config for every asset, with no tuning and no ML. On 35 assets over Nov 2024 – Nov 2026 it lost about −928R over 3,751 trades after spread. Only the US indices and J225 were clearly positive: US100 +27R, J225 +27R, US500 +25R and US30 +11R. Stocks and the JPY crosses lost the most. On 2014–22 across the 12 assets above it made +214R before spread and −15R at eToro spreads (see "Does the per-asset tuning do the work?"). Treat the defaults as a starting point to test, not a strategy.
