@@ -153,6 +153,10 @@ B1 alone keeps about 96% of the net R. The filter halves the trades and cuts dra
 | ML picks | +0.073 (84 kept) | +0.065 (174 kept) |
 | Random, same count per bucket (median) | +0.003 | +0.020 |
 | ML beats this share of random runs | 96.9% | 90.1% |
+| *Outside the New York open only (the sessions plain B1 trades):* | 337 candidates | 461 candidates |
+| ML picks | +0.091 (80 kept) | +0.074 (169 kept) |
+| Random, same count per bucket (median) | +0.012 | +0.022 |
+| ML beats this share of random runs | 97.6% | 92.2% |
 
 The model picks a little better than chance on both, which is borderline on two symbols. None of it comes from the New York open: the signals it admits there lost on both (4 on gold, 5 on USDJPY). Its scores rank trades only loosely; on USDJPY the lowest-scoring fifth did better than the middle three.
 
