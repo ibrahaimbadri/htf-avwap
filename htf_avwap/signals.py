@@ -17,6 +17,7 @@ import pandas as pd
 
 from .indicators import (compute_htf_anchored_vwaps, calculate_ema, calculate_atr,
                          calculate_stoch_rsi, ny_minutes, NY_OPEN_WINDOW, NY_RTH)
+from .levels import build_sr_context, sr_levels_at, level_take_profit
 
 DEFAULT_CFG = {
     'strategy': 'B1',            # 'B1' or 'B2'
@@ -32,6 +33,7 @@ DEFAULT_CFG = {
     'min_avwap_gap_atr': 0.0,
     'skip_ny_open': True,
     'ml_filter_in_original': False,
+    'sr_take_profit': False,     # pull the target in front of the first support/resistance level (as the original did)
     'rth_only': False,
     'atr_mult': 1.5,
     'rr_ratio': 2.0,
@@ -132,4 +134,23 @@ def generate_signals(df: pd.DataFrame, cfg: dict = None, model=None):
             ok = p >= need
         if ok:
             (longs if is_long else shorts)[i] = True
+
+    if cfg['sr_take_profit']:
+        df['target_rr'] = _sr_targets(df, longs, shorts, float(cfg['atr_mult']), float(cfg['rr_ratio']))
     return df, longs, shorts
+
+
+def _sr_targets(df: pd.DataFrame, longs, shorts, atr_mult: float, rr: float) -> np.ndarray:
+    """Per-signal reward:risk after pulling the target in front of the first S/R level (NaN on bars with no signal)."""
+    t = pd.DatetimeIndex(pd.to_datetime(df['time']))
+    hi, lo, close, atr = df['high'].values, df['low'].values, df['close'].values, df['atr14'].values
+    daily = pd.DataFrame({'high': hi, 'low': lo}, index=t).resample('1D').agg({'high': 'max', 'low': 'min'}).dropna()
+    ctx = build_sr_context(daily)
+    day0 = np.searchsorted(t.values, t.normalize().values)  # first bar of each bar's UTC day
+    out = np.full(len(df), np.nan)
+    for i in np.flatnonzero(longs | shorts):
+        d0 = day0[i]  # today's bars before the signal bar
+        lv = sr_levels_at(ctx, t[i], hi[d0:i].max() if d0 < i else np.nan, lo[d0:i].min() if d0 < i else np.nan)
+        risk = atr[i] * atr_mult
+        out[i] = level_take_profit(close[i], bool(longs[i]), risk, risk * rr, lv, atr[i]) / risk
+    return out

@@ -33,7 +33,7 @@ def simulate_trades(
     Simulates execution of trades without lookahead bias.
     - Signal at bar t close -> Entry executed at bar t+1 Open (using ask for long, bid for short if available).
     - SL placed at entry_price +/- (atr_mult * atr[t]).
-    - TP placed at entry_price +/- (risk_dist * rr_ratio).
+    - TP placed at entry_price +/- (risk_dist * rr_ratio), or the bar's df['target_rr'] when that column is set.
     - A bar that opens beyond the SL or TP exits at its open (gap fill), so a gap can cost more than 1R.
     - Otherwise checks high/low of subsequent bars. If both hit in same bar, counts as SL (conservative).
     """
@@ -63,6 +63,11 @@ def simulate_trades(
         bid_lows = lows
 
     week_ids = df['week_id'].values if 'week_id' in df.columns else None
+    # per-signal reward:risk (e.g. a target pulled in front of an S/R level); falls back to rr_ratio
+    target_rr = df['target_rr'].values if 'target_rr' in df.columns else None
+
+    def rr_at(i):
+        return target_rr[i] if target_rr is not None and not np.isnan(target_rr[i]) else rr_ratio
 
     trades: List[Trade] = []
     active_trade: Optional[Trade] = None
@@ -138,7 +143,7 @@ def simulate_trades(
                     active_trade.exit_time = str(times[i])
                     active_trade.exit_price = active_trade.tp_price
                     active_trade.exit_reason = 'TP'
-                    active_trade.r_return = rr_ratio
+                    active_trade.r_return = abs(active_trade.tp_price - active_trade.entry_price) / active_trade.risk_dist
                     trades.append(active_trade)
                     active_trade = None
             else: # SHORT
@@ -169,7 +174,7 @@ def simulate_trades(
                     active_trade.exit_time = str(times[i])
                     active_trade.exit_price = active_trade.tp_price
                     active_trade.exit_reason = 'TP'
-                    active_trade.r_return = rr_ratio
+                    active_trade.r_return = abs(active_trade.tp_price - active_trade.entry_price) / active_trade.risk_dist
                     trades.append(active_trade)
                     active_trade = None
 
@@ -184,7 +189,7 @@ def simulate_trades(
                 entry_p = ask_opens[entry_idx]
                 risk = atr_mult * atrs[i]
                 sl_p = entry_p - risk
-                tp_p = entry_p + (risk * rr_ratio)
+                tp_p = entry_p + (risk * rr_at(i))
                 active_trade = Trade(
                     entry_idx=entry_idx,
                     entry_time=str(times[entry_idx]),
@@ -198,7 +203,7 @@ def simulate_trades(
                 entry_p = bid_opens[entry_idx]
                 risk = atr_mult * atrs[i]
                 sl_p = entry_p + risk
-                tp_p = entry_p - (risk * rr_ratio)
+                tp_p = entry_p - (risk * rr_at(i))
                 active_trade = Trade(
                     entry_idx=entry_idx,
                     entry_time=str(times[entry_idx]),

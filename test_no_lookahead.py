@@ -20,6 +20,18 @@ def test_signals_ignore_future_bars():
         assert (l_cut == l_full[:cut]).all() and (s_cut == s_full[:cut]).all(), f'lookahead at cut {cut}'
 
 
+def test_sr_targets_ignore_future_bars():
+    full = synthetic_bars(8_000, seed=2)
+    d_full, l_full, s_full = generate_signals(full, {'sr_take_profit': True})
+    sig = l_full | s_full
+    assert sig.any()
+    for cut in (4_000, 6_000):
+        d_cut, _, _ = generate_signals(full.iloc[:cut].copy(), {'sr_take_profit': True})
+        a, b = d_full['target_rr'].values[:cut][sig[:cut]], d_cut['target_rr'].values[sig[:cut]]
+        assert np.allclose(a, b), f'S/R target uses future bars at cut {cut}'
+    assert (d_full['target_rr'].values[sig] <= 2.0 + 1e-9).all() and (d_full['target_rr'].values[sig] >= 1.0 - 1e-9).all()
+
+
 def test_same_bar_sl_and_tp_is_a_loss():
     df = pd.DataFrame({'time': pd.date_range('2024-01-01', periods=4, freq='15min'),
                        'open': [100.] * 4, 'high': [100., 100., 120., 100.], 'low': [100., 100., 80., 100.],
@@ -39,6 +51,7 @@ def test_gap_through_stop_fills_at_open():
 
 if __name__ == '__main__':
     test_signals_ignore_future_bars()
+    test_sr_targets_ignore_future_bars()
     test_same_bar_sl_and_tp_is_a_loss()
     test_gap_through_stop_fills_at_open()
     print('ok')

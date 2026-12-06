@@ -3,6 +3,7 @@
     python backtest.py data.csv [--strategy B1|B2] [--atr-mult 1.5] [--rr 2.0] [--trades out.csv]
     python backtest.py data.csv --asset GOLD        # tuned settings from configs.json
     python backtest.py data.csv --asset GOLD --ml   # plus the optional ML filter
+    python backtest.py data.csv --asset GOLD --ml --sr-tp   # plus support/resistance targets, as the original ran
     python backtest.py --demo        # synthetic random-walk data, no download needed
 
 CSV columns: time (UTC), open, high, low, close, volume. 15-minute bars are what the strategy was built on.
@@ -48,6 +49,7 @@ def main():
     ap.add_argument('--strategy', default='B1', choices=['B1', 'B2'])
     ap.add_argument('--atr-mult', type=float, default=1.5)
     ap.add_argument('--rr', type=float, default=2.0)
+    ap.add_argument('--sr-tp', action='store_true', help='pull each target in front of the first support/resistance level')
     ap.add_argument('--ml', action='store_true', help='apply the optional ML filter (needs lightgbm and catboost)')
     ap.add_argument('--trades', help='write the trade list to this CSV')
     a = ap.parse_args()
@@ -60,6 +62,7 @@ def main():
         if a.asset not in cfgs:
             ap.error(f'unknown asset; choose from {", ".join(cfgs)}')
         cfg = cfgs[a.asset]
+    cfg = {**cfg, 'sr_take_profit': a.sr_tp}
     df = synthetic_bars() if a.demo else load_csv(a.csv)
     model = None
     if a.ml:
