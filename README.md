@@ -156,9 +156,36 @@ B1 alone keeps about 96% of the net R. The filter halves the trades and cuts dra
 
 The model picks a little better than chance on both, which is borderline on two symbols. None of it comes from the New York open: the signals it admits there lost on both (4 on gold, 5 on USDJPY). Its scores rank trades only loosely; on USDJPY the lowest-scoring fifth did better than the middle three.
 
+### Does the per-asset tuning do the work?
+
+The same 12 assets on 2014–22, each run with one shared config instead of its own tune. Support/resistance targets on. Net R, max drawdown in brackets:
+
+| | Tuned per asset | One config: B1 + ML, 2 ATR stop, 2.5R target | One config: repo defaults (1.5 ATR, 2R, no ML) |
+|---|---|---|---|
+| All 12, no spread | +205R (78) | +159R (64) | +214R (73) |
+| All 12, eToro spreads | +118R (93) | +66R (70) | −15R (133) |
+| FX + gold, eToro | +87R (24) | +80R (22) | +19R (68) |
+| Indices, eToro | +70R (35) | +33R (39) | +22R (103) |
+| Stocks, eToro | −40R | −47R | −56R |
+
+Before spread, tuning adds little: the untuned defaults make as much as the tuned settings. After spread they lose, because a 1.5 ATR stop doubles the trade count and leaves each trade less room to absorb the spread. Much of what the tuning does is keep the spread small relative to each trade. FX and gold barely need it. The shared B1 + ML config is one setting for all assets, but it was chosen after seeing the 2024–26 data; the defaults were never tuned.
+
+### How concentrated is the profit?
+
+The tuned 2014–22 run at eToro spreads, with the best (or worst) days removed. Days are counted by exit date.
+
+| | All | No best 5 days | No best 10 | No best 20 | No worst 5 |
+|---|---|---|---|---|---|
+| All 12 (1,460 days) | +117.6R | +56.4R | +4.6R | −86.8R | +163.4R |
+| FX + gold | +87.0R | +51.8R | +26.4R | −8.6R | +97.1R |
+| Indices | +70.2R | +33.0R | +3.0R | −52.2R | +86.3R |
+| Stocks | −39.7R | −91.8R | −127.0R | −187.8R | +1.5R |
+
+Ten days, 0.7% of the total, carry the whole 12-asset result. Part of that is the shape of the strategy (a 31% win rate with 2–3.5R targets makes profit lumpy, and bad days cluster too), but it also means a small change in the market can erase the edge. FX and gold hold up best.
+
 ### Generic defaults (no `--asset`, no `--ml`)
 
-One config for every asset, with no tuning and no ML. On 35 assets over Nov 2024 – Nov 2026 it lost about −928R over 3,751 trades after spread. Only the US indices and J225 were clearly positive: US100 +27R, J225 +27R, US500 +25R and US30 +11R. Stocks and the JPY crosses lost the most. On 2012–2022 USDJPY, AUDJPY and gold it made +0.03R per trade before spread, which is about zero. Treat the defaults as a starting point to test, not a strategy.
+One config for every asset, with no tuning and no ML. On 35 assets over Nov 2024 – Nov 2026 it lost about −928R over 3,751 trades after spread. Only the US indices and J225 were clearly positive: US100 +27R, J225 +27R, US500 +25R and US30 +11R. Stocks and the JPY crosses lost the most. On 2014–22 across the 12 assets above it made +214R before spread and −15R at eToro spreads (see "Does the per-asset tuning do the work?"). Treat the defaults as a starting point to test, not a strategy.
 
 ### Not modelled
 
