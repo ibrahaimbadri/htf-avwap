@@ -202,6 +202,36 @@ The same run, split by group over the worst stretch in each year and over the ma
 
 Mostly chop, mostly stocks. Winners stayed the same size; fewer trades won. Losses were no more clustered than usual: in the max drawdown, 58% of the R lost came on days with two or more stops, against 56% over the whole period. Correlated pairs played a small part: US100 and US500 were both stopped on the same day 44 times over nine years (−90R), but only 19R of that fell in 2015 and 2020; USDJPY and AUDJPY 11 times (−22R). A correlation cap would have helped little here, and a plain cap on open positions already failed (see "What was tried before this config"). Dropping stocks now because they lost here would use this period for selection, so it would no longer be out of sample.
 
+### Does the edge survive the number of configs tried? (Deflated Sharpe)
+
+The Deflated Sharpe Ratio (Bailey & López de Prado, 2014) asks how likely a Sharpe ratio is to be real, given how many configs were tried before picking it. Per-trade R at eToro spreads. The Optuna runs kept only the winning config, not the spread of results across trials, so the smallest plausible spread was assumed (every trial with zero edge). That makes these the most generous numbers the test can give. 0.95 is the usual bar.
+
+2024–26, the tuning period, best of about 1,000 configs per asset:
+
+| | Trades | Sharpe per trade | Deflated Sharpe | If only one config had been tried |
+|---|---|---|---|---|
+| KWEB (best) | 72 | +0.28 | 0.16 | 0.99 |
+| J225 | 54 | +0.28 | 0.07 | 0.99 |
+| US100 / US500 | ~50 | +0.23 | 0.04–0.05 | 0.95 |
+| Gold | 14 | +0.21 | 0.005 | 0.79 |
+| The other 11 of the 17 | 26–73 | −0.05 to +0.19 | 0.00–0.04 | 0.41–0.95 |
+
+No asset's in-sample result can be told apart from the best of 1,000 tries on noise. With 14–73 trades per asset there isn't enough data to show it.
+
+2014–22, the same configs, never tuned on. The configs were fixed before this data was used, so one config counts. The last column counts the roughly 30 checks run on this period as if each had been a try; most of them didn't select anything, so the honest value is somewhere between the two:
+
+| | Trades | Sharpe per trade | One config | ~30 tries |
+|---|---|---|---|---|
+| FX + gold | 496 | +0.097 | 0.99 | 0.54 |
+| US100 | 273 | +0.138 | 0.99 | 0.58 |
+| Gold | 84 | +0.173 | 0.955 | 0.30 |
+| USDJPY | 174 | +0.106 | 0.93 | 0.24 |
+| Indices | 962 | +0.044 | 0.92 | 0.23 |
+| All 12 | 2,578 | +0.025 | 0.90 | 0.20 |
+| Stocks | 1,120 | −0.018 | 0.28 | 0.004 |
+
+Only FX + gold and US100 on data the configs never saw get near the bar, and only if the later checks aren't counted. Trades on different assets overlap in time, so the group figures treat them as more independent than they are. A Probability of Backtest Overfitting test would need every trial's trades, which weren't saved.
+
 ### Does the Stoch RSI trigger add anything?
 
 Each trend wave runs from the 50 EMA crossing a weekly AVWAP until it breaks back or the maximum wait runs out. Three ways of entering the same waves on 2014–22, all using only what was known at that bar: the Stoch RSI trigger, entering at the cross, and entering after a random delay drawn from the trigger's own delays (2,000 runs). 12 assets, tuned stops and targets, ML off, support/resistance targets, eToro spreads, each entry simulated on its own.
@@ -235,6 +265,7 @@ The count of variants tested is the bar any new gate has to clear. It wasn't log
 - **Exits and trade management:** support/resistance targets (kept); breakeven moves, partial take-profit, ladder trailing stops, multi-wave re-entries, RR capped at 2.5, stocks flat overnight, everything flat at the weekend. None of these was adopted. The original live system did add a news blackout (no entries from 30 minutes before to 10 minutes after high-impact releases) and closed stock positions before earnings; neither is in this repo's backtest.
 - **Asset and signal rules:** no shorts on indices or stocks, skipping signals whose spread costs over 0.10R, an ML floor of 0.52, a cap on open positions, and adding new assets on one shared config (seven new markets, EURUSD). All failed on data they weren't tuned on.
 - **Risk and regime rules:** cutting position size during drawdowns, and regime filters meant to sit out the losing years. Both were tried on 2014–22 with indices and FX/gold combined and rejected; spreading across more uncorrelated assets reduced the losing years more than either.
+- **Order flow and bar types:** cumulative delta estimated from OHLC, used as a trigger in place of Stoch RSI (2014–22: +7R vs +81R) and as a weekly or rolling agreement filter. The weekly filter nearly doubled 2014–22 but was worse on 2024–26 and on Apr 2022 – Nov 2024; the rolling one helped in only one of the three periods. Heikin-Ashi bars, as a colour filter or as the input to every indicator, roughly halved net R on both 2024–26 and 2014–22. All rejected.
 - **Other strategies, tested separately with locked rules on a held-out period:** a MACD fade of strong 1-hour candles, fair-value-gap retests and the "Silver Bullet" window, and a published gold ML model. None had an edge after spread.
 
 The rejected ideas are listed so you don't have to repeat them. Many of them failed on only one sample, so a different version might still work. If you test a new gate, count how many versions you tried. A gain that only shows up after many attempts is likely just fitting.
