@@ -232,6 +232,36 @@ No asset's in-sample result can be told apart from the best of 1,000 tries on no
 
 Only FX + gold and US100 on data the configs never saw get near the bar, and only if the later checks aren't counted. Trades on different assets overlap in time, so the group figures treat them as more independent than they are. A Probability of Backtest Overfitting test would need every trial's trades, which weren't saved.
 
+### Does it beat shuffled days? (bootstrap null test)
+
+50 fake copies of 2014–22, each built by replacing every day with a random real day of the same weekday from the same year. The bars are re-dated and chained onto the previous close. This keeps bar shapes, the intraday session pattern, overnight gaps and each year's volatility and drift. It destroys the order of days, which is what the weekly AVWAP filter is meant to pick up. Configs, ML filter and eToro spreads are unchanged.
+
+| | Real | Shuffled mean (sd) | Real beats | z |
+|---|---|---|---|---|
+| FX + gold | +87.0R | +12.1R (38.7) | 98% | +1.94 |
+| Indices | +70.2R | +3.1R (51.1) | 92% | +1.31 |
+| Stocks | −39.7R | +24.0R (71.2) | 18% | −0.90 |
+| All 12 | +117.6R | +39.2R (92.6) | 72% | +0.85 |
+
+By asset: US100 beats all 50 copies (+58.2R against +4.8R), J225 94%, gold 92%, USDJPY 88%. KWEB, TSLA, SMH and US500 do worse than most shuffled copies.
+
+The shuffled copies still average a profit, because each year keeps its overall drift and a trend filter collects some of it with no edge at all. That's why the real result is compared with the copies rather than with zero. FX + gold and US100 depend on the real order of days; stocks don't.
+
+### Pre-2014: data nothing was chosen on
+
+USDJPY and AUDJPY from Dukascopy 15-minute bid data, gold from the same feed as 2014–22, 2004 to the end of 2013. The tuned configs and ML model are unchanged; spreads are the same eToro and Capital.com figures (real spreads were wider then, so these results are flattering). The gold feed's clock ran 1 hour early before May 2011; this was checked against Dukascopy USDJPY around US data releases and corrected. Gold was used in an early experiment with an older version of the strategy, so it isn't completely untouched, but no config or the published model was chosen on it.
+
+| | Trades | Net R (eToro) | R per trade | Win rate | Max DD | t |
+|---|---|---|---|---|---|---|
+| USDJPY | 183 | −11.0R | −0.060 | 26.8% | 44.3R | −0.51 |
+| AUDJPY | 266 | +31.1R | +0.117 | 30.1% | 30.8R | 1.07 |
+| Gold (from Jun 2004) | 110 | +29.2R | +0.265 | 34.5% | 15.3R | 1.50 |
+| FX + gold | 559 | +49.3R | +0.088 | 29.9% | 48.4R | 1.20 |
+
+Before spread: +60.2R (t = 1.45). At Capital.com spreads: +21.2R (t = 0.52). FX + gold by year: 2004 +5.7, 2005 +21.0, 2006 +9.2, 2007 −6.8, 2008 +18.8, 2009 +28.9, 2010 −3.2, 2011 +12.2, 2012 −7.8, 2013 −28.7.
+
+Still positive, at about half the 2014–22 rate (+0.18R per trade), and not statistically significant. The individual results don't carry over: USDJPY was the best FX pair in 2014–22 and loses here, and +23.1R of gold's +29.2R came in 2008. Taken with the shuffle test and the Deflated Sharpe, the most this supports is a small edge in FX + gold, not a proven one.
+
 ### Does the Stoch RSI trigger add anything?
 
 Each trend wave runs from the 50 EMA crossing a weekly AVWAP until it breaks back or the maximum wait runs out. Three ways of entering the same waves on 2014–22, all using only what was known at that bar: the Stoch RSI trigger, entering at the cross, and entering after a random delay drawn from the trigger's own delays (2,000 runs). 12 assets, tuned stops and targets, ML off, support/resistance targets, eToro spreads, each entry simulated on its own.
