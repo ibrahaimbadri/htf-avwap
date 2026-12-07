@@ -187,6 +187,21 @@ The tuned 2014–22 run at eToro spreads, with the best (or worst) days removed.
 
 Ten days, 0.7% of the total, carry the whole 12-asset result. Part of that is the shape of the strategy (a 31% win rate with 2–3.5R targets makes profit lumpy, and bad days cluster too), but it also means a small change in the market can erase the edge. FX and gold hold up best.
 
+### What caused the 2015 and 2020 drawdowns?
+
+The same run, split by group over the worst stretch in each year and over the max drawdown:
+
+| | Worst 2015 stretch | Worst 2020 stretch | Max drawdown (Dec 2014 – Jun 2016) |
+|---|---|---|---|
+| All 12 | −62.5R | −60.1R | −93.0R |
+| Stocks | −47.3R | −44.4R | −82.3R (KWEB −52R) |
+| Indices | −18.0R | −19.2R | −9.0R |
+| FX + gold | +2.7R | +3.5R | −1.7R |
+| Win rate (31% overall) | 25% | 24% | 26% |
+| Average winner (2.60R overall) | 2.46R | 2.57R | 2.47R |
+
+Mostly chop, mostly stocks. Winners stayed the same size; fewer trades won. Losses were no more clustered than usual: in the max drawdown, 58% of the R lost came on days with two or more stops, against 56% over the whole period. Correlated pairs played a small part: US100 and US500 were both stopped on the same day 44 times over nine years (−90R), but only 19R of that fell in 2015 and 2020; USDJPY and AUDJPY 11 times (−22R). A correlation cap would have helped little here, and a plain cap on open positions already failed (see "What was tried before this config"). Dropping stocks now because they lost here would use this period for selection, so it would no longer be out of sample.
+
 ### Does the Stoch RSI trigger add anything?
 
 Each trend wave runs from the 50 EMA crossing a weekly AVWAP until it breaks back or the maximum wait runs out. Three ways of entering the same waves on 2014–22, all using only what was known at that bar: the Stoch RSI trigger, entering at the cross, and entering after a random delay drawn from the trigger's own delays (2,000 runs). 12 assets, tuned stops and targets, ML off, support/resistance targets, eToro spreads, each entry simulated on its own.
