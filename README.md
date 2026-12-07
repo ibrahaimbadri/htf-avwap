@@ -160,6 +160,17 @@ B1 alone keeps about 96% of the net R. The filter halves the trades and cuts dra
 
 The model picks a little better than chance on both, which is borderline on two symbols. None of it comes from the New York open: the signals it admits there lost on both (4 on gold, 5 on USDJPY). Its scores rank trades only loosely; on USDJPY the lowest-scoring fifth did better than the middle three.
 
+**Is the lower drawdown just from trading less?** Plain B1 trades on 2014–22, eToro spreads, with the same number of trades kept per asset as the filter kept, chosen at random 10,000 times:
+
+| | Plain B1 | ML filter | Random, same count (median) | ML drawdown lower than | ML net R higher than |
+|---|---|---|---|---|---|
+| All 12 | +112.9R, DD 135R | +117.6R, DD 93R | +30.9R, DD 99R | 62% | 94% |
+| FX + gold | +44.9R, DD 36R | +87.0R, DD 24R | +18.3R, DD 31R | 77% | 99% |
+| Indices | +72.7R, DD 68R | +70.2R, DD 35R | +32.5R, DD 47R | 83% | 85% |
+| Stocks | −4.8R, DD 80R | −39.7R, DD 98R | −19.6R, DD 80R | 14% | 27% |
+
+Mostly yes: dropping half the trades at random gets drawdown down to 99R, close to the filter's 93R. Where the filter differs is profit. Random dropping halves net R; the filter keeps all of it. On stocks it's worse than random on both counts. Random dropping can't free up a later signal the way a real skip can, and the ML runs also include a few New York open trades plain B1 skips (they lost, see above), so this is approximate.
+
 ### Does the per-asset tuning do the work?
 
 The same 12 assets on 2014–22, each run with one shared config instead of its own tune. Support/resistance targets on. Net R, max drawdown in brackets:
@@ -173,6 +184,22 @@ The same 12 assets on 2014–22, each run with one shared config instead of its 
 | Stocks, eToro | −40R | −47R | −56R |
 
 Before spread, tuning adds little: the untuned defaults make as much as the tuned settings. After spread they lose, because a 1.5 ATR stop doubles the trade count and leaves each trade less room to absorb the spread. Much of what the tuning does is keep the spread small relative to each trade. FX and gold barely need it. The shared B1 + ML config is one setting for all assets, but it was chosen after seeing the 2024–26 data; the defaults were never tuned.
+
+**Do good settings stay good?** 288 settings per asset on 2014–22 (Stoch RSI level 75/80/85 × minimum AVWAP gap 0/1/2 ATR × maximum wait 25/50 bars × ATR stop 1.5–3 × reward:risk 2–3.5), the rest of each tuned config, ML filter, S/R targets and eToro spreads unchanged. Each setting ranked on the first and second half separately:
+
+| | Rank correlation, half 1 vs half 2 | Half 1's top 10%, average percentile in half 2 |
+|---|---|---|
+| AUDJPY | +0.45 | 80 |
+| KWEB | +0.29 | 74 |
+| US500 | +0.28 | 62 |
+| J225 | +0.08 | 56 |
+| AMZN, NVDA, USDJPY | −0.02 to +0.01 | 45–53 |
+| SMH, DE40, gold | −0.10 to −0.19 | 56–58 |
+| US100 | −0.25 | 47 |
+| TSLA | −0.45 | 27 |
+| Average of 12 | 0.00 | 55 (50 = chance) |
+
+The best settings in one half say almost nothing about the other. US100, the most robust asset in every other test, ranks its settings backwards. Whatever edge there is sits in the setup (weekly AVWAP with the EMA trend, the ML filter on FX and gold), not in the exact numbers. The 288 settings share most of their trades, so each asset's correlation is noisy; the average is the figure to go by.
 
 ### How concentrated is the profit?
 
