@@ -2,6 +2,12 @@
 
 An intraday trend-pullback strategy built on weekly anchored VWAPs, with a backtest engine that avoids lookahead and fills conservatively.
 
+Markets look chaotic, but disorder isn't the same as an absence of structure. James Gleick's *Chaos: Making a New Science* got me thinking about that line, and this repo tests one idea against it: does price respect the previous week's high and low, through an anchored VWAP?
+
+Every result is checked against the things that fool backtests: spreads, years the settings never saw, shuffled data, random filters and the number of settings tried. Most of what looked like an edge didn't survive. What did is small, and the README says how small.
+
+The aim isn't to make the data say yes. It's to build a method that can tell when the answer is no.
+
 ## The idea
 
 Each week, two VWAPs are anchored to the previous week's high and low bars. When the 50 EMA crosses above the upper VWAP, the market has accepted prices above last week's range. The strategy waits for the first Stochastic RSI pullback in that move, then enters with the trend. The short side mirrors this below the lower VWAP.
