@@ -41,6 +41,7 @@ The original system ran four variants. `configs.json` records which one each ass
 - **Gaps are filled at the open.** If a bar opens beyond the stop or target, the trade exits at that open, so an overnight gap through a stop can cost well over 1R.
 - If one bar touches both the stop and the target, it counts as a stop.
 - Results are in R (multiples of the initial risk), so they don't depend on account size.
+- **Inverted channel** (fixed 2026-12-09): when the upper AVWAP sits below the lower one, EMA 50 can be above the upper line and below the lower one at once. The wave is now the one whose cross came last; before, the code only looked for a long wave there and missed some shorts (on 2 years of Capital.com 15m data, without the ML filter: 23 shorts on six assets, no long changed). `test_no_lookahead.py` covers it. The results below were produced before this fix.
 
 ## Results
 

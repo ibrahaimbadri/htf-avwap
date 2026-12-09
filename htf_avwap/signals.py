@@ -52,6 +52,27 @@ def add_indicators(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     return df
 
 
+def wave_direction(i: int, ema, up, lo):
+    """(cross_index, is_long) of the wave bar i belongs to, or None.
+
+    With an inverted channel (upper AVWAP below the lower one) EMA 50 can sit above the upper line and below the
+    lower one at once; the wave is then the one whose cross came last (a same-bar tie goes long).
+    """
+    waves = []
+    if ema[i] > up[i]:
+        c = next((j for j in range(i, 0, -1) if ema[j] > up[j] and ema[j-1] <= up[j-1]), None)
+        if c is not None:
+            waves.append((c, 1, True))
+    if ema[i] < lo[i]:
+        c = next((j for j in range(i, 0, -1) if ema[j] < lo[j] and ema[j-1] >= lo[j-1]), None)
+        if c is not None:
+            waves.append((c, 0, False))
+    if not waves:
+        return None
+    cross, _, is_long = max(waves)
+    return cross, is_long
+
+
 def generate_signals(df: pd.DataFrame, cfg: dict = None, model=None):
     """Returns (df_with_indicators, long_signals, short_signals) as boolean arrays.
 
@@ -97,17 +118,11 @@ def generate_signals(df: pd.DataFrame, cfg: dict = None, model=None):
         if cfg['rth_only'] and not (NY_RTH[0] <= ny_t < NY_RTH[1]):
             continue
 
-        if ema[i] > up[i]:
-            is_long, line = True, up
-        elif ema[i] < lo[i]:
-            is_long, line = False, lo
-        else:
+        wave = wave_direction(i, ema, up, lo)
+        if wave is None:
             continue
-        if is_long:
-            cross = next((j for j in range(i, 0, -1) if ema[j] > line[j] and ema[j-1] <= line[j-1]), None)
-        else:
-            cross = next((j for j in range(i, 0, -1) if ema[j] < line[j] and ema[j-1] >= line[j-1]), None)
-        if cross is None or i - cross > max_wait:
+        cross, is_long = wave
+        if i - cross > max_wait:
             continue
         if strict and (close[i] < up[i] if is_long else close[i] > lo[i]):
             continue
