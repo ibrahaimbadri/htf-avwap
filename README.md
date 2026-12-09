@@ -307,6 +307,20 @@ Each trend wave runs from the 50 EMA crossing a weekly AVWAP until it breaks bac
 
 The trigger beats only 38% of the random-delay runs. By group: about even on FX and gold (51%), slightly better on indices (70%, but entering at the cross made +184R there against the trigger's +64R), and worse on stocks (18%). Waves that go on to trigger pay well if entered at the cross (+0.21R per trade), but at the cross you can't tell them apart from waves that break early, which lose (−0.23R). On this data the edge comes from the trend filter (EMA beyond last week's range), not the pullback timing. Stops and targets were tuned around the trigger entries, which if anything favours it.
 
+### What if the weekly anchor lands on a gap or a holiday?
+
+The week is a calendar week (the Sunday evening open starts the new one). Each AVWAP is anchored to the exact 15-minute bar of last week's high or low and runs on through the current week without resetting at Monday's open, so a weekend gap is just more bars in the running average. Short holiday weeks are used as they are; a week with under 20 bars leaves the next week with no AVWAP. Nothing else handles these cases, so this checks whether trades suffer when the anchor bar (the high for longs, the low for shorts) was unusual. 2014–22, tuned configs, ML filter, S/R targets, eToro spreads:
+
+| Anchor bar was | Trades | R per trade | Other trades | p |
+|---|---|---|---|---|
+| A gap bar (opened at least 1 ATR from the previous close) | 197 | −0.35 | +0.08 | 0.01 |
+| The first bar after 2 hours or more without data | 212 | −0.02 | +0.05 | 0.65 |
+| On a US holiday, 24–26 Dec, 31 Dec–2 Jan, or a day with under 60% of the usual bars | 237 | −0.05 | +0.06 | 0.44 |
+
+Holidays and thin days make no measurable difference. Gap-bar anchors do. The 1 ATR cutoff was set before looking; the effect holds from 0.5 to 2 ATR and fades at 3 ATR and above. It's negative in 7 of the 9 years, and on 2024–26, where no setting was chosen with this in mind, the same 36 trades average −0.13R against +0.40R for the rest.
+
+It's almost all stocks. KWEB has 105 of the 197 trades and −52R of the −68R: it's a US-listed China ETF that gaps most mornings. FX and gold anchored on a gap bar 3 times in 9 years. Skipping these weeks would add about +68R to 2014–22, mostly by cutting stock losses, so it doesn't change which assets carry the edge. It isn't in the code.
+
 ### Generic defaults (no `--asset`, no `--ml`)
 
 One config for every asset, with no tuning and no ML. On 35 assets over Nov 2024 – Nov 2026 it lost about −928R over 3,751 trades after spread. Only the US indices and J225 were clearly positive: US100 +27R, J225 +27R, US500 +25R and US30 +11R. Stocks and the JPY crosses lost the most. On 2014–22 across the 12 assets above it made +214R before spread and −15R at eToro spreads (see "Does the per-asset tuning do the work?"). Treat the defaults as a starting point to test, not a strategy.
