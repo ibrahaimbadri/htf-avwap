@@ -1,22 +1,29 @@
 //@version=5
+// Latest-week version, for live use. htf_avwap_indicator_history.pine draws every week.
 // Draws the same lines as htf_avwap/indicators.compute_htf_anchored_vwaps:
 //  - week = ISO week of (UTC time + 4h), so the Sunday-evening open belongs to the new week
 //  - previous week needs >= 20 bars; anchors = bar of its highest high / lowest low (first occurrence)
 //  - VWAP accumulates from the anchor bar through the rest of that week and all of the current week
 //  - source: close by default (hlc3 or high/low selectable), volume-weighted
 //  - EMA 50 on close
+//  - each line is also drawn from its anchor candle through the anchor week, and the anchor candle is
+//    marked with a diamond, so you can see where it starts
+//  - by default only the latest week is drawn; tick "Show past weeks" for the full history
 // Use 15m charts. Volume differs between data feeds, so lines can differ slightly from the Python output.
-indicator("HTF AVWAP + EMA", shorttitle="HTF AVWAP", overlay=true)
+indicator("HTF AVWAP + EMA", shorttitle="HTF AVWAP", overlay=true, max_polylines_count=100, max_labels_count=200)
 
-srcMode = input.string("close", "AVWAP source", options=["close", "hlc3", "high/low"])
-emaLen  = input.int(50, "EMA length", minval=1)
-minBars = input.int(20, "Min bars in previous week", minval=1)
+srcMode    = input.string("close", "AVWAP source", options=["close", "hlc3", "high/low"])
+emaLen     = input.int(50, "EMA length", minval=1)
+minBars    = input.int(20, "Min bars in previous week", minval=1)
+showAnchor = input.bool(true, "Draw lines from the anchor candles")
+showPast   = input.bool(false, "Show past weeks")
 
 WEEK_MS = 7 * 86400000
 SHIFT   = 4 * 3600000
 MONDAY0 = 4 * 86400000          // 1970-01-05 00:00 UTC was a Monday
 wk      = math.floor((time + SHIFT - MONDAY0) / WEEK_MS)
 newWeek = wk != wk[1]
+showWeek = showPast or wk == math.floor((last_bar_time + SHIFT - MONDAY0) / WEEK_MS)
 
 pxH = srcMode == "close" ? close : srcMode == "hlc3" ? hlc3 : high
 pxL = srcMode == "close" ? close : srcMode == "hlc3" ? hlc3 : low
@@ -42,12 +49,29 @@ if newWeek
         float sVH  = 0.0
         float sPvL = 0.0
         float sVL  = 0.0
+        ptsH = array.new<chart.point>()
+        ptsL = array.new<chart.point>()
+        // array element i of last week sits at bar_index - n + i (the current bar is the new week's first)
         for i = hiIdx to n - 1
             sPvH += array.get(pvH, i)
             sVH  += array.get(vols, i)
+            if sVH > 0
+                array.push(ptsH, chart.point.from_index(bar_index - n + i, sPvH / sVH))
         for i = loIdx to n - 1
             sPvL += array.get(pvL, i)
             sVL  += array.get(vols, i)
+            if sVL > 0
+                array.push(ptsL, chart.point.from_index(bar_index - n + i, sPvL / sVL))
+        if showAnchor and showWeek
+            v0 = nz(volume)   // join onto this bar's value of the thick line
+            if sVH + v0 > 0
+                array.push(ptsH, chart.point.from_index(bar_index, (sPvH + pxH * v0) / (sVH + v0)))
+            if sVL + v0 > 0
+                array.push(ptsL, chart.point.from_index(bar_index, (sPvL + pxL * v0) / (sVL + v0)))
+            polyline.new(ptsH, line_color=color.new(color.red, 0), line_width=2)
+            polyline.new(ptsL, line_color=color.new(color.green, 0), line_width=2)
+            label.new(bar_index - n + hiIdx, wkHigh, "", yloc=yloc.abovebar, style=label.style_diamond, color=color.new(color.red, 0), size=size.tiny)
+            label.new(bar_index - n + loIdx, wkLow, "", yloc=yloc.belowbar, style=label.style_diamond, color=color.new(color.green, 0), size=size.tiny)
         accPvH := sPvH
         accVH  := sVH
         accPvL := sPvL
@@ -80,13 +104,15 @@ upper = valid and accVH > 0 ? accPvH / accVH : na
 lower = valid and accVL > 0 ? accPvL / accVL : na
 ema   = ta.ema(close, emaLen)
 
-plot(upper, "Upper AVWAP (prev-week high)", color=color.new(color.red, 0), linewidth=2, style=plot.style_linebr)
-plot(lower, "Lower AVWAP (prev-week low)",  color=color.new(color.green, 0), linewidth=2, style=plot.style_linebr)
+// with past weeks shown, break the lines at each new week so each weekly AVWAP reads as its own segment
+// (signals use the unbroken values)
+plot((newWeek and showPast) or not showWeek ? na : upper, "Upper AVWAP (prev-week high)", color=color.new(color.red, 0), linewidth=2, style=plot.style_linebr)
+plot((newWeek and showPast) or not showWeek ? na : lower, "Lower AVWAP (prev-week low)",  color=color.new(color.green, 0), linewidth=2, style=plot.style_linebr)
 plot(ema,   "EMA 50", color=color.new(color.orange, 0), linewidth=2)
 
 bullX = ta.crossover(ema, upper)
 bearX = ta.crossunder(ema, lower)
-plotshape(bullX, "EMA crosses above upper AVWAP", shape.circle, location.belowbar, color.new(color.lime, 0), size=size.tiny)
-plotshape(bearX, "EMA crosses below lower AVWAP", shape.circle, location.abovebar, color.new(color.red, 0), size=size.tiny)
+plotshape(bullX and showWeek, "EMA crosses above upper AVWAP", shape.circle, location.belowbar, color.new(color.lime, 0), size=size.tiny)
+plotshape(bearX and showWeek, "EMA crosses below lower AVWAP", shape.circle, location.abovebar, color.new(color.red, 0), size=size.tiny)
 alertcondition(bullX, "Bull cross", "EMA 50 crossed above the upper weekly AVWAP")
 alertcondition(bearX, "Bear cross", "EMA 50 crossed below the lower weekly AVWAP")

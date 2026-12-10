@@ -373,7 +373,7 @@ python backtest.py gold.csv --asset GOLD --ml --sr-tp   # plus support/resistanc
 
 The CSV needs these columns: `time` (UTC), `open`, `high`, `low`, `close`, `volume`, on 15-minute bars. No data ships with the repo; use your own broker's export or a free source such as Dukascopy.
 
-`htf_avwap_indicator.pine` draws the same AVWAP lines and EMA crosses in TradingView.
+Two TradingView indicators draw the same AVWAP lines and EMA crosses (paste either into Pine Editor). Each line starts at its anchor candle, marked with a diamond. `htf_avwap_indicator.pine` shows only the latest week, for live use; `htf_avwap_indicator_history.pine` shows every week, for looking back at past signals.
 
 ## Tuned settings and the ML filter
 
@@ -384,7 +384,8 @@ The CSV needs these columns: `time` (UTC), `open`, `high`, `low`, `close`, `volu
 ## Layout
 
 ```
-htf_avwap_indicator.pine  TradingView indicator (paste into Pine Editor)
+htf_avwap_indicator.pine          TradingView indicator, latest week only
+htf_avwap_indicator_history.pine  TradingView indicator, every week
 htf_avwap/indicators.py   weekly anchored VWAPs, EMA, ATR, Stoch RSI
 htf_avwap/signals.py      bar-by-bar entry rules
 htf_avwap/engine.py       trade simulator and R metrics
