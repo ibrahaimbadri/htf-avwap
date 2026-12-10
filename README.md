@@ -384,6 +384,7 @@ The CSV needs these columns: `time` (UTC), `open`, `high`, `low`, `close`, `volu
 ## Layout
 
 ```
+htf_avwap_indicator.pine  TradingView indicator (paste into Pine Editor)
 htf_avwap/indicators.py   weekly anchored VWAPs, EMA, ATR, Stoch RSI
 htf_avwap/signals.py      bar-by-bar entry rules
 htf_avwap/engine.py       trade simulator and R metrics
